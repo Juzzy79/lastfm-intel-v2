@@ -1,0 +1,39 @@
+🛠️ Project: Manual Override (MVP)
+
+Core Philosophy: Restoring the "Album" as the primary unit of art by using a commitment-based discovery ritual.
+
+1. The Target User
+
+- The "Hard Out" Fan: Someone who values listening stats, deep cuts, and album-length engagement over passive playlist consumption.
+- The Mindset: "I want to be challenged to listen to things I’ve forgotten or overlooked in my own library."
+
+2. The Primary Feature: "The Ritual" (Discover Mode)
+
+This replaces standard "Shuffle" with a tactile, multi-step randomization process based on your actual history.
+
+- The Input: A live count of your unique tracks via Last.fm API.
+- The "Dice Roll" Logic: 1. Simulate a 1–6 die roll to determine the number of "shuffles."
+    2. Randomize the track list $X$ times (where $X$ is the die result).
+    3. Land on a specific track and identify the parent artist/album.
+- The Visuals: Use Spotify API to fetch high-res album art, release year, and genre tags for a premium "Reveal" experience.
+
+3. The "Manual Override" Mechanics
+
+- The Commitment: The user "signs a contract" to listen to the selected album from start to finish.
+- Active vs. Passive: Rather than trying to "prevent" gaming the system, the app rewards active engagement.
+- The "Snore" or "Hell Yeah": A feedback loop that only unlocks once Last.fm verifies the user has hit a specific threshold (e.g., 85% completion).
+
+4. Technical Architecture
+
+Component
+Responsibility
+Last.fm API
+Tracking unique track counts and verifying "Scrobbles" for achievement completion.
+Spotify API
+Providing the UI (Metadata, Art) and "Deep Links" to jump directly into the music.
+Verification
+Asynchronous "Scrobble Watch" that pings Last.fm to check for album progress.
+    5. Future Growth (Phase 2)
+
+- Friend Recommendations: Sending an album "assignment" to a friend with a required "Verdict" response.
+- Sonic Poker: A high-engagement mode where users curate 15-minute "hands" of music to earn artist-based rewards.

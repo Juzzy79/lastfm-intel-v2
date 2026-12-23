@@ -1,0 +1,1467 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>juzzy79 — Pattern Intelligence</title>
+<link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Archivo:wght@300;400;500;600&family=JetBrains+Mono:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #060609;
+  --s1: #0c0c12;
+  --s2: #12121c;
+  --s3: #1a1a28;
+  --border: #1e1e2e;
+  --border2: #2a2a3e;
+  --text: #e2e2f0;
+  --dim: #5a5a7a;
+  --mid: #9090b0;
+  --red: #ff3355;
+  --red-g: rgba(255,51,85,0.12);
+  --amber: #ffaa00;
+  --amber-g: rgba(255,170,0,0.12);
+  --cyan: #00e5ff;
+  --cyan-g: rgba(0,229,255,0.1);
+  --violet: #b066ff;
+  --violet-g: rgba(176,102,255,0.12);
+  --green: #00e676;
+  --green-g: rgba(0,230,118,0.1);
+}
+*,*::before,*::after { box-sizing: border-box; margin: 0; padding: 0; }
+html { scroll-behavior: smooth; }
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: 'Archivo', sans-serif;
+  font-size: 14px;
+  line-height: 1.6;
+  overflow-x: hidden;
+}
+
+/* Noise overlay */
+body::after {
+  content: '';
+  position: fixed;
+  inset: 0;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.03'/%3E%3C/svg%3E");
+  pointer-events: none;
+  z-index: 9999;
+  opacity: 0.4;
+}
+
+/* Header */
+.header {
+  position: sticky; top: 0; z-index: 100;
+  background: rgba(6,6,9,0.92);
+  backdrop-filter: blur(16px);
+  border-bottom: 1px solid var(--border);
+  padding: 0 40px;
+  height: 60px;
+  display: flex; align-items: center; justify-content: space-between;
+}
+.logo {
+  font-family: 'Archivo Black', sans-serif;
+  font-size: 15px;
+  letter-spacing: 3px;
+  text-transform: uppercase;
+  color: var(--text);
+}
+.logo em { color: var(--red); font-style: normal; }
+.nav { display: flex; gap: 2px; }
+.nav a {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 10px;
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+  color: var(--dim);
+  text-decoration: none;
+  padding: 5px 12px;
+  border-radius: 4px;
+  transition: all .2s;
+}
+.nav a:hover { color: var(--text); background: var(--s2); }
+.back-link {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 10px;
+  letter-spacing: 1px;
+  color: var(--dim);
+  text-decoration: none;
+  display: flex; align-items: center; gap: 6px;
+  transition: color .2s;
+}
+.back-link:hover { color: var(--text); }
+
+/* Page */
+.page { max-width: 1300px; margin: 0 auto; padding: 48px 40px 80px; }
+
+/* Hero title */
+.page-hero {
+  margin-bottom: 60px;
+  position: relative;
+}
+.page-hero-eyebrow {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 10px;
+  letter-spacing: 3px;
+  text-transform: uppercase;
+  color: var(--dim);
+  margin-bottom: 12px;
+}
+.page-hero-title {
+  font-family: 'Archivo Black', sans-serif;
+  font-size: clamp(40px, 6vw, 72px);
+  line-height: 0.95;
+  letter-spacing: -1px;
+  color: var(--text);
+}
+.page-hero-title span { color: var(--red); }
+.page-hero-sub {
+  margin-top: 16px;
+  font-size: 15px;
+  color: var(--mid);
+  max-width: 520px;
+  line-height: 1.7;
+}
+.hero-rule {
+  position: absolute;
+  right: 0; top: 0;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 11px;
+  color: var(--border2);
+  letter-spacing: 1px;
+  text-align: right;
+  line-height: 1.8;
+}
+
+/* Section */
+.section { margin-bottom: 72px; }
+.section-label {
+  display: flex; align-items: center; gap: 16px;
+  margin-bottom: 28px;
+}
+.section-num {
+  font-family: 'Archivo Black', sans-serif;
+  font-size: 11px;
+  color: var(--border2);
+  letter-spacing: 2px;
+}
+.section-title {
+  font-family: 'Archivo Black', sans-serif;
+  font-size: 13px;
+  letter-spacing: 3px;
+  text-transform: uppercase;
+  color: var(--mid);
+}
+.section-line { flex: 1; height: 1px; background: var(--border); }
+
+/* Insight card base */
+.icard {
+  background: var(--s1);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  overflow: hidden;
+  position: relative;
+  transition: border-color .3s;
+}
+.icard:hover { border-color: var(--border2); }
+
+/* ── PERSONAS ── */
+.persona-grid {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 12px;
+}
+.persona-card {
+  background: var(--s1);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 20px 14px;
+  position: relative;
+  overflow: hidden;
+  cursor: default;
+  transition: transform .2s, border-color .2s;
+}
+.persona-card:hover { transform: translateY(-3px); border-color: var(--border2); }
+.persona-card::before {
+  content: '';
+  position: absolute;
+  top: 0; left: 0; right: 0;
+  height: 3px;
+}
+.persona-card[data-slot="Dead of Night"]::before { background: var(--violet); }
+.persona-card[data-slot="Early Bird"]::before { background: var(--amber); }
+.persona-card[data-slot="Morning"]::before { background: var(--amber); }
+.persona-card[data-slot="Lunch"]::before { background: var(--green); }
+.persona-card[data-slot="Afternoon"]::before { background: var(--cyan); }
+.persona-card[data-slot="Evening"]::before { background: var(--red); }
+.persona-card[data-slot="Night Owl"]::before { background: var(--violet); }
+
+.persona-icon { font-size: 24px; margin-bottom: 10px; }
+.persona-name {
+  font-family: 'Archivo Black', sans-serif;
+  font-size: 11px;
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+  color: var(--mid);
+  margin-bottom: 8px;
+}
+.persona-plays {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 19px;
+  font-weight: 500;
+  color: var(--text);
+  line-height: 1;
+  margin-bottom: 4px;
+}
+.persona-plays-label {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 9px;
+  color: var(--dim);
+  letter-spacing: 1px;
+  margin-bottom: 14px;
+}
+.persona-artists { display: flex; flex-direction: column; gap: 4px; }
+.persona-artist {
+  font-size: 11px;
+  color: var(--mid);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  padding: 3px 0;
+  border-bottom: 1px solid var(--border);
+}
+.persona-artist:last-child { border-bottom: none; }
+.persona-artist strong { color: var(--text); font-weight: 500; }
+
+/* Hour clock */
+.hour-clock-wrap {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 20px;
+}
+.hour-bars {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 24px;
+}
+.hour-row {
+  display: grid;
+  grid-template-columns: 36px 1fr 48px;
+  gap: 8px;
+  align-items: center;
+}
+.hour-label {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 10px;
+  color: var(--dim);
+  text-align: right;
+}
+.hour-bar-bg {
+  height: 10px;
+  background: var(--s3);
+  border-radius: 2px;
+  overflow: hidden;
+  position: relative;
+}
+.hour-bar-fill {
+  height: 100%;
+  border-radius: 2px;
+  transition: width .4s ease;
+}
+.hour-count {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 9px;
+  color: var(--dim);
+  text-align: right;
+}
+.hour-insight {
+  padding: 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+.insight-block {
+  background: var(--s2);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 16px 18px;
+}
+.insight-block-label {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 9px;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  color: var(--dim);
+  margin-bottom: 6px;
+}
+.insight-block-value {
+  font-family: 'Archivo Black', sans-serif;
+  font-size: 22px;
+  color: var(--text);
+  line-height: 1.1;
+}
+.insight-block-sub {
+  font-size: 12px;
+  color: var(--mid);
+  margin-top: 4px;
+}
+
+/* ── BINGE DETECTION ── */
+.binge-layout {
+  display: grid;
+  grid-template-columns: 1fr 380px;
+  gap: 20px;
+}
+.binge-events {
+  padding: 24px;
+}
+.binge-event {
+  display: grid;
+  grid-template-columns: 40px 1fr auto;
+  gap: 12px;
+  align-items: start;
+  padding: 14px 0;
+  border-bottom: 1px solid var(--border);
+  position: relative;
+}
+.binge-event:last-child { border-bottom: none; }
+.binge-rank {
+  font-family: 'Archivo Black', sans-serif;
+  font-size: 28px;
+  color: var(--border2);
+  line-height: 1;
+  text-align: right;
+}
+.binge-event:nth-child(1) .binge-rank { color: var(--red); }
+.binge-event:nth-child(2) .binge-rank { color: var(--amber); opacity: .8; }
+.binge-event:nth-child(3) .binge-rank { color: var(--mid); }
+.binge-artist {
+  font-family: 'Archivo Black', sans-serif;
+  font-size: 15px;
+  color: var(--text);
+  margin-bottom: 3px;
+}
+.binge-meta {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 11px;
+  color: var(--dim);
+}
+.binge-meta span { color: var(--mid); }
+.binge-bar-area { padding-top: 6px; }
+.binge-stat {
+  text-align: right;
+}
+.binge-stat-num {
+  font-family: 'Archivo Black', sans-serif;
+  font-size: 28px;
+  line-height: 1;
+  color: var(--text);
+}
+.binge-stat-label {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 9px;
+  letter-spacing: 1px;
+  color: var(--dim);
+}
+.binge-duration {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 11px;
+  color: var(--amber);
+  margin-top: 2px;
+}
+.binge-artists-panel {
+  padding: 24px;
+  border-left: 1px solid var(--border);
+}
+.binge-artists-title {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 10px;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  color: var(--dim);
+  margin-bottom: 16px;
+}
+.binge-artist-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--border);
+}
+.binge-artist-row:last-child { border-bottom: none; }
+.binge-artist-name { flex: 1; font-weight: 500; font-size: 13px; }
+.binge-artist-bar-wrap { width: 80px; }
+.binge-artist-bg { height: 4px; background: var(--s3); border-radius: 2px; overflow: hidden; }
+.binge-artist-fill { height: 4px; background: var(--red); border-radius: 2px; }
+.binge-artist-events {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 11px;
+  color: var(--mid);
+  min-width: 50px;
+  text-align: right;
+}
+.binge-artist-max {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 10px;
+  color: var(--dim);
+  min-width: 40px;
+  text-align: right;
+}
+
+/* ── STREAKS ── */
+.streaks-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 20px;
+}
+.streak-hero {
+  padding: 32px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  min-height: 200px;
+  background: var(--s1);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  position: relative;
+  overflow: hidden;
+}
+.streak-hero::before {
+  content: '';
+  position: absolute;
+  bottom: -40px; right: -40px;
+  width: 200px; height: 200px;
+  background: radial-gradient(circle, rgba(255,51,85,0.08) 0%, transparent 70%);
+  pointer-events: none;
+}
+.streak-big-num {
+  font-family: 'Archivo Black', sans-serif;
+  font-size: 80px;
+  line-height: 1;
+  color: var(--text);
+  letter-spacing: -3px;
+}
+.streak-big-num span { color: var(--red); }
+.streak-big-label {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 11px;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  color: var(--mid);
+  margin-top: 8px;
+}
+.streak-big-dates {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 11px;
+  color: var(--dim);
+  margin-top: 4px;
+}
+.streak-stats {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 24px;
+}
+.streak-stat-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 16px;
+  background: var(--s2);
+  border-radius: 8px;
+  border: 1px solid var(--border);
+}
+.streak-stat-key {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 11px;
+  color: var(--mid);
+}
+.streak-stat-val {
+  font-family: 'Archivo Black', sans-serif;
+  font-size: 16px;
+  color: var(--text);
+}
+.streak-stat-val em { color: var(--amber); font-style: normal; }
+
+.top-days { padding: 24px; }
+.top-days-title {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 10px;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  color: var(--dim);
+  margin-bottom: 16px;
+}
+.top-day-row {
+  display: grid;
+  grid-template-columns: 28px 160px 1fr 52px;
+  gap: 10px;
+  align-items: center;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--border);
+}
+.top-day-row:last-child { border-bottom: none; }
+.top-day-rank {
+  font-family: 'Archivo Black', sans-serif;
+  font-size: 16px;
+  color: var(--border2);
+  text-align: right;
+}
+.top-day-row:nth-child(1) .top-day-rank { color: var(--red); }
+.top-day-row:nth-child(2) .top-day-rank { color: var(--amber); }
+.top-day-row:nth-child(3) .top-day-rank { color: var(--mid); }
+.top-day-date {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 12px;
+  color: var(--text);
+}
+.top-day-bar-bg { height: 8px; background: var(--s3); border-radius: 2px; overflow: hidden; }
+.top-day-bar-fill { height: 8px; background: linear-gradient(90deg, var(--red), var(--amber)); border-radius: 2px; }
+.top-day-count {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 12px;
+  color: var(--amber);
+  text-align: right;
+  font-weight: 500;
+}
+
+/* ── PAIRS & GATEWAYS ── */
+.pairs-layout {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 20px;
+}
+.pairs-list { padding: 24px; }
+.pairs-title {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 10px;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  color: var(--dim);
+  margin-bottom: 16px;
+}
+.pair-row {
+  display: flex;
+  align-items: center;
+  gap: 0;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--border);
+}
+.pair-row:last-child { border-bottom: none; }
+.pair-a {
+  font-weight: 600;
+  font-size: 13px;
+  color: var(--text);
+  flex: 1;
+  text-align: right;
+}
+.pair-connector {
+  width: 40px;
+  text-align: center;
+  font-size: 10px;
+  color: var(--cyan);
+  flex-shrink: 0;
+  position: relative;
+}
+.pair-connector::before {
+  content: '';
+  position: absolute;
+  left: 8px; right: 8px;
+  top: 50%;
+  height: 1px;
+  background: var(--cyan);
+  opacity: 0.3;
+}
+.pair-connector span { position: relative; background: var(--s1); padding: 0 4px; font-family: 'JetBrains Mono', monospace; }
+.pair-b {
+  font-weight: 600;
+  font-size: 13px;
+  color: var(--text);
+  flex: 1;
+}
+.pair-count {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 11px;
+  color: var(--cyan);
+  min-width: 60px;
+  text-align: right;
+}
+.pair-sessions-label {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 9px;
+  color: var(--dim);
+}
+.gateway-list { padding: 24px; border-left: 1px solid var(--border); }
+.gateway-row {
+  margin-bottom: 20px;
+  padding-bottom: 20px;
+  border-bottom: 1px solid var(--border);
+}
+.gateway-row:last-child { border-bottom: none; margin-bottom: 0; padding-bottom: 0; }
+.gateway-artist {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+.gateway-name {
+  font-family: 'Archivo Black', sans-serif;
+  font-size: 14px;
+  color: var(--text);
+}
+.gateway-count {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 10px;
+  color: var(--violet);
+  letter-spacing: 1px;
+}
+.gateway-introduced {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+.gateway-tag {
+  font-size: 11px;
+  color: var(--mid);
+  background: var(--s2);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  padding: 3px 8px;
+  font-family: 'JetBrains Mono', monospace;
+}
+
+/* Anomaly callout */
+.anomaly {
+  background: var(--s2);
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--red);
+  border-radius: 10px;
+  padding: 14px 18px;
+  margin-bottom: 16px;
+  font-size: 13px;
+  color: var(--mid);
+  line-height: 1.6;
+}
+.anomaly strong { color: var(--text); }
+.anomaly em { color: var(--red); font-style: normal; }
+
+/* Utility */
+.mono { font-family: 'JetBrains Mono', monospace; }
+.fade-in { animation: fadeUp .5s ease forwards; opacity: 0; }
+.d1 { animation-delay: .05s } .d2 { animation-delay: .15s }
+.d3 { animation-delay: .25s } .d4 { animation-delay: .35s }
+.d5 { animation-delay: .45s } .d6 { animation-delay: .55s }
+@keyframes fadeUp { from { opacity:0; transform: translateY(12px); } to { opacity:1; transform: none; } }
+
+/* ── Live Intelligence Panel ── */
+.live-intel-panel {
+  margin-bottom: 64px;
+  background: #0d1117;
+  border: 1px solid #1e2d3d;
+  border-radius: 14px;
+  overflow: hidden;
+}
+.live-intel-label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 20px;
+  border-bottom: 1px solid #1e2d3d;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 10px;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  color: #4a6080;
+}
+.live-intel-dot {
+  width: 7px; height: 7px; border-radius: 50%;
+  background: #00e676; box-shadow: 0 0 8px #00e676;
+  animation: livePulse 2s infinite;
+  flex-shrink: 0;
+}
+@keyframes livePulse { 0%,100%{opacity:1} 50%{opacity:.3} }
+.live-intel-updated {
+  margin-left: auto;
+  font-size: 9px;
+  color: #2a3d52;
+}
+.live-intel-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  min-width: 0;
+  overflow: hidden;
+}
+.li-tile {
+  padding: 20px 24px 22px;
+  border-right: 1px solid #1e2d3d;
+  position: relative;
+}
+.li-tile:last-child { border-right: none; }
+.li-tile-eyebrow {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 9px;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  color: #3a5570;
+  margin-bottom: 10px;
+}
+.li-tile-headline {
+  font-family: 'Archivo Black', sans-serif;
+  font-size: 28px;
+  line-height: 1;
+  color: #e8edf3;
+  margin-bottom: 4px;
+}
+.li-tile-sub {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 11px;
+  color: #5a7590;
+  margin-bottom: 14px;
+  min-height: 16px;
+}
+.li-tile-body {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-bottom: 10px;
+}
+.li-artist-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 12px;
+  color: #9aafc4;
+  padding: 3px 0;
+  border-bottom: 1px solid #111a24;
+}
+.li-artist-row strong { color: #e8edf3; font-weight: 500; }
+.li-artist-row .li-ct { font-family:'JetBrains Mono',monospace; font-size:10px; color:#4a6080; }
+.li-tile-foot {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 10px;
+  color: #3a5570;
+  margin-top: 8px;
+}
+/* Binge bar */
+.li-binge-bar-wrap {
+  position: relative;
+  height: 6px;
+  background: #131920;
+  border-radius: 3px;
+  overflow: visible;
+  margin: 4px 0 12px;
+}
+.li-binge-bar {
+  height: 100%;
+  border-radius: 3px;
+  background: linear-gradient(90deg, #ffaa00, #ff3040);
+  transition: width .6s ease;
+  max-width: 100%;
+}
+.li-binge-bar-tick {
+  position: absolute;
+  top: -4px;
+  width: 2px;
+  height: 14px;
+  background: rgba(255,255,255,.2);
+  border-radius: 1px;
+}
+/* Pace bar */
+.li-pace-bar-wrap {
+  height: 6px;
+  background: #131920;
+  border-radius: 3px;
+  overflow: hidden;
+  margin: 4px 0 14px;
+}
+.li-pace-bar {
+  height: 100%;
+  border-radius: 3px;
+  background: linear-gradient(90deg, var(--cyan, #00d4ff), #a78bfa);
+  transition: width .6s ease;
+}
+/* Sparkline */
+.li-sparkline {
+  display: flex;
+  align-items: flex-end;
+  gap: 3px;
+  height: 32px;
+  margin-top: 8px;
+}
+.li-spark-bar {
+  flex: 1;
+  border-radius: 2px 2px 0 0;
+  background: #1e2d3d;
+  position: relative;
+  cursor: default;
+  transition: background .15s;
+  min-width: 0;
+}
+.li-spark-bar:hover { background: #253347; }
+.li-spark-bar.current { background: linear-gradient(180deg, #a78bfa, #7c5cbf); }
+.li-spark-label {
+  position: absolute;
+  bottom: -14px;
+  left: 50%; transform: translateX(-50%);
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 8px;
+  color: #3a5570;
+  white-space: nowrap;
+}
+</style>
+</head>
+<body>
+
+<header class="header">
+  <div class="logo">JUZZY79 <em>/</em> PATTERN INTEL</div>
+  <nav class="nav">
+    <a href="#hall-of-fame">Hall of Fame</a>
+    <a href="#personas">Personas</a>
+    <a href="#binges">Binges</a>
+    <a href="#streaks">Streaks</a>
+    <a href="#pairs">Pairs</a>
+  </nav>
+  <a class="back-link" href="juzzy79_lastfm.html">
+    ← Main Dashboard
+  </a>
+</header>
+
+<div class="page">
+
+  <!-- Hero -->
+  <div class="page-hero fade-in d1">
+    <div class="page-hero-eyebrow" id="hero-eyebrow">—</div>
+    <div class="page-hero-title">What your<br>listening <span>reveals.</span></div>
+    <div class="page-hero-sub">Not averages. Not totals. The patterns that only emerge at scale — temporal personas, obsession events, loyalty arcs, and the artists that rewired your taste.</div>
+    <div class="hero-rule" id="hero-rule">—</div>
+  </div>
+
+  <!-- ── HALL OF FAME ── -->
+  <div class="section fade-in d1" id="hall-of-fame" style="margin-bottom:40px">
+    <div class="section-label">
+      <span class="section-num">★</span>
+      <span class="section-title">Hall of Fame</span>
+      <span class="section-line"></span>
+      <span style="font-family:'JetBrains Mono',monospace;font-size:10px;color:var(--dim);letter-spacing:1px">Records that rarely move</span>
+    </div>
+    <div id="hof-grid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:14px"></div>
+  </div>
+
+  <!-- ── LIVE INTELLIGENCE PANEL ── -->
+  <div class="live-intel-panel fade-in d1" id="live-intel">
+    <div class="live-intel-label">
+      <span class="live-intel-dot"></span>
+      Live Context
+      <span class="live-intel-updated" id="li-updated"></span>
+    </div>
+    <div class="live-intel-grid">
+
+      <!-- Tile 1: Right Now -->
+      <div class="li-tile">
+        <div class="li-tile-eyebrow">Right Now</div>
+        <div class="li-tile-headline" id="li-persona-name">—</div>
+        <div class="li-tile-sub" id="li-persona-sub">—</div>
+        <div class="li-tile-body" id="li-persona-artists"></div>
+        <div class="li-tile-foot" id="li-persona-foot"></div>
+      </div>
+
+      <!-- Tile 2: Binge Meter -->
+      <div class="li-tile">
+        <div class="li-tile-eyebrow">Since Last Major Binge</div>
+        <div class="li-tile-headline" id="li-binge-days">—</div>
+        <div class="li-tile-sub" id="li-binge-sub">—</div>
+        <div class="li-binge-bar-wrap">
+          <div class="li-binge-bar" id="li-binge-bar"></div>
+          <div class="li-binge-bar-tick" id="li-binge-tick"></div>
+        </div>
+        <div class="li-tile-foot" id="li-binge-foot"></div>
+      </div>
+
+      <!-- Tile 3: Peak Day Pace -->
+      <div class="li-tile">
+        <div class="li-tile-eyebrow">This Year's Record Day</div>
+        <div class="li-tile-headline" id="li-year-val">—</div>
+        <div class="li-tile-sub" id="li-year-sub">—</div>
+        <div class="li-pace-bar-wrap">
+          <div class="li-pace-bar" id="li-pace-bar"></div>
+        </div>
+        <div class="li-tile-foot" id="li-year-foot"></div>
+        <div class="li-sparkline" id="li-sparkline"></div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- ── SECTION 1: TEMPORAL PERSONAS ── -->
+  <div class="section fade-in d2" id="personas">
+    <div class="section-label">
+      <div class="section-num">01</div>
+      <div class="section-title">Temporal Personas</div>
+      <div class="section-line"></div>
+    </div>
+
+    <div class="anomaly" id="persona-anomaly">
+    </div>
+
+    <div class="persona-grid fade-in d3">
+      <div class="persona-card" data-slot="Dead of Night">
+        <div class="persona-icon">🌑</div>
+        <div class="persona-name">Dead of Night</div>
+        <div class="persona-plays" id="persona-deadofnight-plays">—</div>
+        <div class="persona-plays-label">plays · midnight–5am</div>
+        <div class="persona-artists" id="persona-deadofnight"></div>
+      </div>
+      <div class="persona-card" data-slot="Early Bird">
+        <div class="persona-icon">🌅</div>
+        <div class="persona-name">Early Bird</div>
+        <div class="persona-plays" id="persona-earlybird-plays">—</div>
+        <div class="persona-plays-label">plays · 5am–9am</div>
+        <div class="persona-artists" id="persona-earlybird"></div>
+      </div>
+      <div class="persona-card" data-slot="Morning">
+        <div class="persona-icon">☕</div>
+        <div class="persona-name">Morning</div>
+        <div class="persona-plays" id="persona-morning-plays">—</div>
+        <div class="persona-plays-label">plays · 9am–noon</div>
+        <div class="persona-artists" id="persona-morning"></div>
+      </div>
+      <div class="persona-card" data-slot="Lunch">
+        <div class="persona-icon">🌤</div>
+        <div class="persona-name">Lunch</div>
+        <div class="persona-plays" id="persona-lunch-plays">—</div>
+        <div class="persona-plays-label">plays · noon–2pm</div>
+        <div class="persona-artists" id="persona-lunch"></div>
+      </div>
+      <div class="persona-card" data-slot="Afternoon">
+        <div class="persona-icon">🌞</div>
+        <div class="persona-name">Afternoon</div>
+        <div class="persona-plays" id="persona-afternoon-plays">—</div>
+        <div class="persona-plays-label">plays · 2pm–6pm</div>
+        <div class="persona-artists" id="persona-afternoon"></div>
+      </div>
+      <div class="persona-card" data-slot="Evening">
+        <div class="persona-icon">🌆</div>
+        <div class="persona-name">Evening</div>
+        <div class="persona-plays" id="persona-evening-plays">—</div>
+        <div class="persona-plays-label">plays · 6pm–9pm</div>
+        <div class="persona-artists" id="persona-evening"></div>
+      </div>
+      <div class="persona-card" data-slot="Night Owl">
+        <div class="persona-icon">🦉</div>
+        <div class="persona-name">Night Owl</div>
+        <div class="persona-plays" id="persona-nightowl-plays">—</div>
+        <div class="persona-plays-label">plays · 9pm–midnight</div>
+        <div class="persona-artists" id="persona-nightowl"></div>
+      </div>
+    </div>
+
+    <!-- Hour-by-hour breakdown -->
+    <div class="icard fade-in d4" style="margin-top:20px;">
+      <div style="padding:20px 24px 0; border-bottom:1px solid var(--border);">
+        <div style="font-family:'JetBrains Mono',monospace;font-size:10px;letter-spacing:2px;text-transform:uppercase;color:var(--dim);">Plays by hour of day</div>
+      </div>
+      <div class="hour-clock-wrap">
+        <div class="hour-bars" id="hour-bars"></div>
+        <div class="hour-insight">
+          <div class="insight-block">
+            <div class="insight-block-label">Peak hour</div>
+            <div class="insight-block-value">2am–3am</div>
+            <div class="insight-block-sub">Your single busiest hour across 16 years</div>
+          </div>
+          <div class="insight-block">
+            <div class="insight-block-label">Dead zone</div>
+            <div class="insight-block-value">3pm–4pm</div>
+            <div class="insight-block-sub">Fewest plays of any hour — you're either offline or in meetings</div>
+          </div>
+          <div class="insight-block">
+            <div class="insight-block-label">Night ratio</div>
+            <div class="insight-block-value">66%</div>
+            <div class="insight-block-sub">Of all plays happen between 9pm and 9am</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── SECTION 2: BINGE DETECTION ── -->
+  <div class="section fade-in d2" id="binges">
+    <div class="section-label">
+      <div class="section-num">02</div>
+      <div class="section-title">Binge Detection</div>
+      <div class="section-line"></div>
+    </div>
+
+    <div class="anomaly" id="binge-anomaly">
+    </div>
+
+    <div class="icard">
+      <div class="binge-layout">
+        <div class="binge-events" id="binge-events"></div>
+        <div class="binge-artists-panel">
+          <div class="binge-artists-title">Most binge-prone artists</div>
+          <div id="binge-artist-rows"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── SECTION 3: STREAKS ── -->
+  <div class="section fade-in d3" id="streaks">
+    <div class="section-label">
+      <div class="section-num">03</div>
+      <div class="section-title">Listening Streaks &amp; Records</div>
+      <div class="section-line"></div>
+    </div>
+
+    <div class="anomaly" id="streak-anomaly">
+    </div>
+
+    <div class="streaks-grid">
+      <div class="streak-hero fade-in d3">
+        <div>
+          <div style="font-family:'JetBrains Mono',monospace;font-size:10px;letter-spacing:2px;text-transform:uppercase;color:var(--dim);margin-bottom:12px;">Longest unbroken streak</div>
+          <div class="streak-big-num" id="streak-big-num">—</div>
+          <div class="streak-big-label">consecutive days</div>
+          <div class="streak-big-dates" id="streak-big-dates">—</div>
+        </div>
+        <div style="display:flex;gap:20px;margin-top:24px;">
+          <div>
+            <div style="font-family:'Archivo Black',sans-serif;font-size:28px;color:var(--amber);" id="streak-active-days">—</div>
+            <div style="font-family:'JetBrains Mono',monospace;font-size:9px;letter-spacing:1px;color:var(--dim);text-transform:uppercase;">Active days</div>
+          </div>
+          <div>
+            <div style="font-family:'Archivo Black',sans-serif;font-size:28px;color:var(--cyan);" id="streak-active-pct">—</div>
+            <div style="font-family:'JetBrains Mono',monospace;font-size:9px;letter-spacing:1px;color:var(--dim);text-transform:uppercase;">Of life since start</div>
+          </div>
+          <div>
+            <div style="font-family:'Archivo Black',sans-serif;font-size:28px;color:var(--violet);" id="streak-sessions">—</div>
+            <div style="font-family:'JetBrains Mono',monospace;font-size:9px;letter-spacing:1px;color:var(--dim);text-transform:uppercase;">Sessions</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="icard fade-in d4">
+        <div class="streak-stats" id="streak-stats">
+        </div>
+      </div>
+    </div>
+
+    <!-- Top days chart -->
+    <div class="icard fade-in d5" style="margin-top:20px;">
+      <div class="top-days">
+        <div class="top-days-title">Record listening days — all time</div>
+        <div id="top-days-list"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── SECTION 4: PAIRS & GATEWAYS ── -->
+  <div class="section fade-in d4" id="pairs">
+    <div class="section-label">
+      <div class="section-num">04</div>
+      <div class="section-title">Artist Pairs &amp; Gateway Effects</div>
+      <div class="section-line"></div>
+    </div>
+
+    <div class="anomaly" id="pairs-anomaly">
+    </div>
+
+    <div class="icard">
+      <div class="pairs-layout">
+        <div class="pairs-list">
+          <div class="pairs-title">Most frequent session pairings</div>
+          <div id="pair-rows"></div>
+        </div>
+        <div class="gateway-list">
+          <div class="pairs-title">Gateway artists — who opened the door</div>
+          <div id="gateway-rows"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<script src="juzzy79_lastfm_data.js"></script>
+<script src="juzzy79_sync.js"></script>
+<script src="juzzy79_insights_data.js"></script>
+<script>
+let DATA = INSIGHTS_DATA;
+(async function syncPage2Delta() {
+  if (typeof loadPersistedDelta === "function") {
+    const added = await loadPersistedDelta();
+    if (added > 0 && typeof recomputeInsightsData === "function") {
+      DATA = recomputeInsightsData();
+      location.hash = location.hash;
+    }
+  }
+})();
+
+// ── Hall of Fame: the permanent records ──
+(function renderHallOfFame() {
+  const grid = document.getElementById('hof-grid');
+  if (!grid) return;
+
+  const fmt = n => (n || 0).toLocaleString();
+  const dDate = s => { try { return new Date(s).toLocaleDateString('en-AU', { day: 'numeric', month: 'short', year: 'numeric' }); } catch (e) { return s; } };
+
+  const bigDay = DATA.streaks.top_days[0] || null;
+  const biggestBinge = (DATA.binges.top_events || [])[0] || null;
+  const topArtist = (PC.top_artists || [])[0] || null;
+  const topTrack = (PC.top_tracks || [])[0] || null;
+  const topAlbum = (PC.top_albums || [])[0] || null;
+
+  const tiles = [];
+  const tile = (label, value, sub, color) => `
+    <div class="icard" style="padding:18px 20px">
+      <div style="font-family:'JetBrains Mono',monospace;font-size:9px;letter-spacing:2px;text-transform:uppercase;color:var(--dim);margin-bottom:10px">${label}</div>
+      <div style="font-family:'Archivo Black',sans-serif;font-size:30px;line-height:1;color:${color};margin-bottom:6px">${value}</div>
+      <div style="font-size:12px;color:var(--mid)">${sub}</div>
+    </div>`;
+
+  if (bigDay) tiles.push(tile('Biggest Day', fmt(bigDay.count), dDate(bigDay.date) + ' · plays in one day', 'var(--red)'));
+  tiles.push(tile('Longest Streak', fmt(DATA.streaks.longest) + ' days', dDate(DATA.streaks.longestStart) + ' → ' + dDate(DATA.streaks.longestEnd), 'var(--amber)'));
+  if (biggestBinge) tiles.push(tile('Biggest Binge', fmt(biggestBinge.count) + '×', biggestBinge.artist + ' · ' + biggestBinge.start, 'var(--violet)'));
+  if (topArtist) tiles.push(tile('#1 Artist', fmt(topArtist.count), topArtist.artist + ' · all-time plays', 'var(--cyan)'));
+  if (topTrack) tiles.push(tile('#1 Track', fmt(topTrack.count), '“' + topTrack.track + '” · ' + topTrack.artist, 'var(--green)'));
+  if (topAlbum) tiles.push(tile('#1 Album', fmt(topAlbum.count), topAlbum.album + ' · ' + topAlbum.artist, 'var(--red)'));
+  tiles.push(tile('Active Days', fmt(DATA.streaks.active_days), DATA.streaks.active_pct + '% of all days since 2009', 'var(--amber)'));
+
+  grid.innerHTML = tiles.join('');
+})();
+
+// ── Dynamic hero stats ──
+(function initHero() {
+  const total = SCROBBLES.length;
+  const years = PC.yearly || [];
+  const firstYear = years.length ? years[0].year : 2009;
+  const lastYear = years.length ? years[years.length - 1].year : new Date().getFullYear();
+  const span = lastYear - firstYear;
+  document.getElementById('hero-eyebrow').textContent =
+    total.toLocaleString() + ' scrobbles · ' + span + ' years · pattern analysis';
+  const firstD = new Date(SCROBBLES[0][2] * 1000);
+  const lastD = new Date(SCROBBLES[SCROBBLES.length - 1][2] * 1000);
+  document.getElementById('hero-rule').innerHTML =
+    firstD.toLocaleDateString('en-AU', { month: 'short', year: 'numeric' }) + '<br>↓<br>' +
+    lastD.toLocaleDateString('en-AU', { month: 'short', year: 'numeric' });
+})();
+
+// ── Live Intelligence Panel ──────────────────────────────────────────────────
+(function renderLiveIntel() {
+  try {
+  const now = new Date();
+  const hour = now.getHours();
+
+  // — Tile 1: Current Persona Window —
+  const personaRanges = [
+    { name: 'Dead of Night', icon: '🌑', hours: [0,1,2,3,4],   key: 'Dead of Night' },
+    { name: 'Early Bird',    icon: '🌅', hours: [5,6,7,8],     key: 'Early Bird' },
+    { name: 'Morning',       icon: '☕', hours: [9,10,11],      key: 'Morning' },
+    { name: 'Lunch',         icon: '🌤', hours: [12,13],        key: 'Lunch' },
+    { name: 'Afternoon',     icon: '🌞', hours: [14,15,16,17],  key: 'Afternoon' },
+    { name: 'Evening',       icon: '🌆', hours: [18,19,20],     key: 'Evening' },
+    { name: 'Night Owl',     icon: '🦉', hours: [21,22,23],     key: 'Night Owl' },
+  ];
+  const currentPersona = personaRanges.find(p => p.hours.includes(hour)) || personaRanges[0];
+  const personaData = DATA.personas[currentPersona.key];
+  const hourData    = DATA.hour_top[hour];
+  const hrLabel = h => h === 0 ? '12am' : h < 12 ? h+'am' : h === 12 ? '12pm' : (h-12)+'pm';
+
+  document.getElementById('li-persona-name').textContent = currentPersona.icon + ' ' + currentPersona.name;
+  document.getElementById('li-persona-sub').textContent  =
+    hrLabel(hour) + ' · ' + (hourData?.total || 0).toLocaleString() + ' plays historically at this hour';
+  document.getElementById('li-persona-body') // fallback — target is li-persona-artists
+  document.getElementById('li-persona-artists').innerHTML =
+    (hourData?.top || []).slice(0,3).map((a,i) =>
+      `<div class="li-artist-row">${i===0?`<strong>${a.artist}</strong>`:a.artist}<span class="li-ct">${a.count}</span></div>`
+    ).join('');
+  // how far into this window?
+  const winStart = currentPersona.hours[0];
+  const winEnd   = currentPersona.hours[currentPersona.hours.length-1] + 1;
+  const pctThru  = Math.round((hour - winStart + (now.getMinutes()/60)) / (winEnd - winStart) * 100);
+  document.getElementById('li-persona-foot').textContent =
+    pctThru + '% through this window · ' + personaData.total.toLocaleString() + ' plays in window';
+
+  // — Tile 2: Binge Meter —
+  const latestBinge = DATA.binges.top_events.reduce((a,b) => b.start_ts > a.start_ts ? b : a);
+  const daysSince   = Math.floor((Date.now()/1000 - latestBinge.start_ts) / 86400);
+  const avgGap = 219;
+  const ovdPct = Math.min(daysSince / avgGap * 100, 100);
+
+  document.getElementById('li-binge-days').textContent = daysSince + ' days';
+  document.getElementById('li-binge-sub').textContent  =
+    'Last: ' + latestBinge.artist + ' · ' + latestBinge.start + ' · ' + latestBinge.count + ' plays';
+  const bar = document.getElementById('li-binge-bar');
+  bar.style.width = ovdPct.toFixed(1) + '%';
+  bar.title = daysSince + ' days since last major binge';
+  const tick = document.getElementById('li-binge-bar-tick');
+  tick.style.left = Math.min(100, 100 / ovdPct * 100).toFixed(1) + '%';
+  document.getElementById('li-binge-foot').textContent =
+    daysSince > avgGap
+      ? '⚠ ' + Math.round(daysSince / avgGap * 10) / 10 + '× overdue for a major binge'
+      : '~' + (avgGap - daysSince) + ' days until historically likely next binge';
+
+  // — Tile 3: This Year's Peak Day Pace —
+  const yr      = DATA.streaks.yearly_records;
+  const thisYr  = yr[String(new Date().getFullYear())];
+  const allTime = DATA.streaks.top_days[0]?.count || 215;
+  if (thisYr) {
+    const pct     = Math.round(thisYr.count / allTime * 100);
+    const d       = new Date(thisYr.date + 'T00:00:00');
+    const dateFmt = d.toLocaleDateString('en-AU',{day:'numeric',month:'short'});
+
+    document.getElementById('li-year-val').textContent  = thisYr.count + ' plays';
+    document.getElementById('li-year-sub').textContent  =
+      dateFmt + ' · ' + pct + '% of the all-time record (' + allTime + ' plays)';
+    document.getElementById('li-pace-bar').style.width  = pct + '%';
+
+    const yrEntries = Object.entries(yr).filter(([y]) => y !== '2009');
+    const sorted    = [...yrEntries].sort((a,b) => b[1].count - a[1].count);
+    const rank      = sorted.findIndex(([y]) => y === String(new Date().getFullYear())) + 1;
+    document.getElementById('li-year-foot').textContent =
+      String(new Date().getFullYear()) + ' ranks #' + rank + ' of ' + yrEntries.length + ' years';
+
+    const sparkYears = ['2020','2021','2022','2023','2024','2025','2026'];
+    const sparkMax   = Math.max(...sparkYears.map(y => {
+      const rec = DATA.streaks.top_days.find(d => d.date.startsWith(y));
+      return rec ? rec.count : 0;
+    }));
+    document.getElementById('li-sparkline').innerHTML = sparkYears.map(y => {
+      const rec = DATA.streaks.top_days.find(d => d.date.startsWith(y));
+      const cnt = rec ? rec.count : 0;
+      const hPct = sparkMax > 0 ? Math.round(cnt / sparkMax * 100) : 4;
+      const cur  = y === String(new Date().getFullYear()) ? ' current' : '';
+      return `<div class="li-spark-bar${cur}" style="height:${hPct}%" title="${y}: ${cnt} plays">
+        <span class="li-spark-label">${y.slice(2)}</span>
+      </div>`;
+    }).join('');
+  } else {
+    document.getElementById('li-year-val').textContent = '—';
+    document.getElementById('li-year-sub').textContent = 'No data yet this year';
+    document.getElementById('li-year-foot').textContent = '';
+    document.getElementById('li-sparkline').innerHTML = '';
+  }
+
+  // Update timestamp
+  document.getElementById('li-updated').textContent =
+    'Updated ' + now.toLocaleTimeString('en-AU',{hour:'2-digit',minute:'2-digit'});
+
+  // Re-render each minute so persona window ticks forward
+  setTimeout(renderLiveIntel, (60 - now.getSeconds()) * 1000);
+  } catch(e) { console.warn('Live intel render error:', e); }
+})();
+
+// ── Render Personas ──────────────────────────────────────────────────────────
+const personaMap = {
+  'Dead of Night': 'deadofnight',
+  'Early Bird': 'earlybird',
+  'Morning': 'morning',
+  'Lunch': 'lunch',
+  'Afternoon': 'afternoon',
+  'Evening': 'evening',
+  'Night Owl': 'nightowl'
+};
+
+// Persona anomaly
+(function() {
+  const don = DATA.personas['Dead of Night'];
+  if (don) {
+    const pct = Math.round(don.total / SCROBBLES.length * 100);
+    document.getElementById('persona-anomaly').innerHTML =
+      '<strong>Finding:</strong> You\'ve scrobbled <em>' + don.total.toLocaleString() + '</em> tracks between midnight and 5am — that\'s <strong>' + pct + '% of your entire library</strong>. The Dead of Night is your primary listening context, not a footnote.';
+  }
+})();
+
+for (const [slot, id] of Object.entries(personaMap)) {
+  const el = document.getElementById('persona-' + id);
+  const playsEl = document.getElementById('persona-' + id + '-plays');
+  if (!el) continue;
+  const data = DATA.personas[slot];
+  if (!data) continue;
+  if (playsEl) playsEl.textContent = data.total.toLocaleString();
+  el.innerHTML = data.top_artists.slice(0,4).map((a,i) => `
+    <div class="persona-artist">
+      ${i === 0 ? `<strong>${a.artist}</strong>` : a.artist}
+      <span style="float:right;font-family:'JetBrains Mono',monospace;font-size:9px;color:var(--dim)">${a.count.toLocaleString()}</span>
+    </div>`).join('');
+}
+
+// ── Render Hour Bars ─────────────────────────────────────────────────────────
+const hourTotals = Array.from({length:24}, (_,h) => DATA.hour_top[h]?.total || 0);
+const maxHour = Math.max(...hourTotals);
+
+const hourColors = (h) => {
+  if (h >= 0 && h < 5) return 'linear-gradient(90deg, #b066ff, #7733cc)';
+  if (h >= 5 && h < 9) return 'linear-gradient(90deg, #ffaa00, #ff6600)';
+  if (h >= 9 && h < 18) return 'linear-gradient(90deg, #00e5ff, #0088cc)';
+  if (h >= 18 && h < 21) return 'linear-gradient(90deg, #ff3355, #cc0033)';
+  return 'linear-gradient(90deg, #b066ff, #7733cc)';
+};
+
+// Find peak and dead hours
+let peakH = 0, peakV = 0, deadH = 0, deadV = Infinity;
+hourTotals.forEach((v, h) => { if (v > peakV) { peakV = v; peakH = h; } if (v < deadV) { deadV = v; deadH = h; } });
+const nightTotal = hourTotals[21]+hourTotals[22]+hourTotals[23]+hourTotals[0]+hourTotals[1]+hourTotals[2]+hourTotals[3]+hourTotals[4]+hourTotals[5]+hourTotals[6]+hourTotals[7]+hourTotals[8];
+const nightPct = Math.round(nightTotal / SCROBBLES.length * 100);
+
+document.getElementById('hour-bars').innerHTML = hourTotals.map((v, h) => {
+  const pct = (v / maxHour * 100).toFixed(1);
+  const top = DATA.hour_top[h]?.top[0]?.artist || '';
+  const label = h === 0 ? '12am' : h < 12 ? `${h}am` : h === 12 ? '12pm' : `${h-12}pm`;
+  return `<div class="hour-row" title="${label}: ${v.toLocaleString()} plays — top: ${top}">
+    <div class="hour-label">${label}</div>
+    <div class="hour-bar-bg">
+      <div class="hour-bar-fill" style="width:${pct}%;background:${hourColors(h)}"></div>
+    </div>
+    <div class="hour-count">${v >= 1000 ? (v/1000).toFixed(1)+'k' : v}</div>
+  </div>`;
+}).join('');
+
+// Update hour insight blocks
+(function() {
+  const wrap = document.querySelector('.hour-insight');
+  if (!wrap) return;
+  const blocks = wrap.querySelectorAll('.insight-block-value');
+  const subs = wrap.querySelectorAll('.insight-block-sub');
+  if (blocks[0]) { blocks[0].textContent = peakH + ':00–' + (peakH+1) + ':00'; }
+  if (subs[0]) { subs[0].textContent = peakV.toLocaleString() + ' plays — your single busiest hour'; }
+  if (blocks[1]) { blocks[1].textContent = deadH + ':00–' + (deadH+1) + ':00'; }
+  if (subs[1]) { subs[1].textContent = deadV.toLocaleString() + ' plays — your quietest hour'; }
+  if (blocks[2]) { blocks[2].textContent = nightPct + '%'; }
+  if (subs[2]) { subs[2].textContent = 'Of all plays happen between 9pm and 9am'; }
+})();
+
+// ── Render Binge Events ──────────────────────────────────────────────────────
+(function() {
+  const b = DATA.binges;
+  const years = PC.yearly || [];
+  const span = years.length ? years[years.length-1].year - years[0].year : 16;
+  const avgPerYear = Math.round(b.total_events / span);
+  document.getElementById('binge-anomaly').innerHTML =
+    '<strong>Finding:</strong> <em>' + b.total_events.toLocaleString() + '</em> detected binge events (5+ consecutive plays of same artist) across ' + span + ' years. That\'s an average of <strong>' + avgPerYear + ' obsession episodes per year</strong> — more than one per week.';
+
+  const maxBinge = b.top_events[0]?.count || 1;
+  document.getElementById('binge-events').innerHTML = `
+    <div style="font-family:'JetBrains Mono',monospace;font-size:10px;letter-spacing:2px;text-transform:uppercase;color:var(--dim);margin-bottom:16px;">Top binge events — single sessions</div>
+    ${b.top_events.slice(0,8).map((ev, i) => `
+    <div class="binge-event">
+      <div class="binge-rank">${i+1}</div>
+      <div>
+        <div class="binge-artist">${ev.artist}</div>
+        <div class="binge-meta"><span>${ev.start}</span> · ${ev.unique_tracks} unique tracks</div>
+        <div style="margin-top:6px;height:3px;background:var(--s3);border-radius:2px;overflow:hidden;">
+          <div style="height:3px;width:${(ev.count/maxBinge*100).toFixed(1)}%;background:var(--red);border-radius:2px;opacity:${0.4 + (ev.count/maxBinge*0.6)}"></div>
+        </div>
+      </div>
+      <div class="binge-stat">
+        <div class="binge-stat-num">${ev.count}</div>
+        <div class="binge-stat-label">tracks</div>
+        <div class="binge-duration">${ev.duration_mins}min</div>
+      </div>
+    </div>`).join('')}`;
+
+  const maxEvents = b.by_artist[0]?.events || 1;
+  document.getElementById('binge-artist-rows').innerHTML = b.by_artist.map(a => `
+    <div class="binge-artist-row">
+      <div class="binge-artist-name">${a.artist}</div>
+      <div class="binge-artist-bar-wrap">
+        <div class="binge-artist-bg">
+          <div class="binge-artist-fill" style="width:${(a.events/maxEvents*100).toFixed(1)}%"></div>
+        </div>
+      </div>
+      <div class="binge-artist-events">${a.events} <span style="color:var(--dim);font-size:9px">events</span></div>
+      <div class="binge-artist-max">↑${a.max_streak}</div>
+    </div>`).join('');
+})();
+
+// ── Render Streaks ──────────────────────────────────────────────────────────
+(function() {
+  const s = DATA.streaks;
+  const topDay = s.top_days[0];
+  const years = PC.yearly || [];
+
+  document.getElementById('streak-anomaly').innerHTML =
+    '<strong>Finding:</strong> You listened to music on <em>' + s.active_days.toLocaleString() + ' of ' + s.total_days.toLocaleString() + ' days</em> — nearly ' + s.active_pct + '% of your life since ' + (years.length ? years[0].year : 2009) + '. The ' + s.longest + '-day unbroken run covers an entire season and then some.';
+
+  // Big number
+  const bigEl = document.getElementById('streak-big-num');
+  const numStr = String(s.longest);
+  bigEl.innerHTML = numStr[0] + (numStr.length > 1 ? '<span>' + numStr.slice(1) + '</span>' : '');
+
+  // Dates
+  const fmtDate = d => new Date(d + 'T00:00:00').toLocaleDateString('en-AU', { day: 'numeric', month: 'short', year: 'numeric' });
+  document.getElementById('streak-big-dates').textContent = fmtDate(s.longestStart) + ' → ' + fmtDate(s.longestEnd);
+  document.getElementById('streak-active-days').textContent = s.active_days.toLocaleString();
+  document.getElementById('streak-active-pct').textContent = s.active_pct + '%';
+  document.getElementById('streak-sessions').textContent = DATA.pairs.total_sessions.toLocaleString();
+
+  // Stats card
+  const avgPlays = Math.round(SCROBBLES.length / s.active_days);
+  document.getElementById('streak-stats').innerHTML = `
+    <div class="streak-stat-row">
+      <div class="streak-stat-key">Avg plays on active days</div>
+      <div class="streak-stat-val"><em>${avgPlays}</em> plays</div>
+    </div>
+    <div class="streak-stat-row">
+      <div class="streak-stat-key">Record single day</div>
+      <div class="streak-stat-val"><em>${topDay.count}</em> plays</div>
+    </div>
+    <div class="streak-stat-row">
+      <div class="streak-stat-key">Record day date</div>
+      <div class="streak-stat-val">${fmtDate(topDay.date)}</div>
+    </div>
+    <div class="streak-stat-row">
+      <div class="streak-stat-key">Total hours of music</div>
+      <div class="streak-stat-val">≈ <em>${Math.round(SCROBBLES.length * 3.5 / 60).toLocaleString()}</em> hrs</div>
+    </div>`;
+
+  // Top days
+  const maxDay = s.top_days[0]?.count || 1;
+  document.getElementById('top-days-list').innerHTML = s.top_days.map((d, i) => `
+    <div class="top-day-row">
+      <div class="top-day-rank">${i+1}</div>
+      <div class="top-day-date">${fmtDate(d.date)}</div>
+      <div>
+        <div class="top-day-bar-bg">
+          <div class="top-day-bar-fill" style="width:${(d.count/maxDay*100).toFixed(1)}%"></div>
+        </div>
+      </div>
+      <div class="top-day-count">${d.count}</div>
+    </div>`).join('');
+})();
+
+// ── Render Pairs ──────────────────────────────────────────────────────────────
+(function() {
+  const p = DATA.pairs;
+  const topPair = p.top_pairs[0];
+  const topGateway = p.top_gateways[0];
+  document.getElementById('pairs-anomaly').innerHTML =
+    '<strong>Finding:</strong> ' + topPair.a + ' + ' + topPair.b + ' co-appeared in <em>' + topPair.count + ' separate listening sessions</em> — your most inseparable pairing. ' + topGateway.artist + ' has been your single biggest gateway artist, responsible for introducing <strong>' + topGateway.count + ' new artists</strong> into your rotation.';
+
+  const maxPair = p.top_pairs[0]?.count || 1;
+  document.getElementById('pair-rows').innerHTML = p.top_pairs.map(pair => `
+    <div class="pair-row">
+      <div class="pair-a">${pair.a}</div>
+      <div class="pair-connector"><span>+</span></div>
+      <div class="pair-b">${pair.b}</div>
+      <div style="text-align:right;min-width:70px;">
+        <div class="pair-count">${pair.count}</div>
+        <div class="pair-sessions-label">sessions</div>
+      </div>
+    </div>`).join('');
+
+  document.getElementById('gateway-rows').innerHTML = p.top_gateways.slice(0,5).map(g => `
+    <div class="gateway-row">
+      <div class="gateway-artist">
+        <div class="gateway-name">${g.artist}</div>
+        <div class="gateway-count">→ ${g.count} artists</div>
+      </div>
+      <div class="gateway-introduced">
+        ${g.introduced.slice(0,6).map(a => `<span class="gateway-tag">${a}</span>`).join('')}
+      </div>
+    </div>`).join('');
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,23 @@
+# OS / Editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+
+# Secrets & local env
+.env
+.env.*
+*.pem
+*.key
+
+# Node / Build artifacts
+node_modules/
+dist/
+
+# Personal dataset (uncomment if you want to keep raw scrobble history out of GitHub)
+# juzzy79_lastfm_data.js

@@ -1,0 +1,735 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Manual Override — Last.fm Intel v2</title>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Mono:ital,wght@0,300;0,400;0,500;1,300&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="juzzy79_lastfm.css">
+</head>
+<body>
+  <header class="header">
+  <div style="display:flex;align-items:center;gap:16px">
+    <div class="logo">MANUAL <span style="color:var(--cyan)">OVERRIDE</span></div>
+    <div class="header-sub">Last.fm Intel v2 · Discovery &amp; Analytics Engine</div>
+  </div>
+  <nav class="nav">
+    <a href="#discovery">Discovery</a>
+    <a href="#commitments">Commitments</a>
+    <a href="#friends">Friends</a>
+    <a href="#rolling">Rolling</a>
+    <a href="#behavioral">Behavioral</a>
+    <a href="#velocity">Velocity</a>
+    <a href="#pattern-intel" style="color:var(--cyan)">Pattern Intel</a>
+    <a href="#epochs" style="color:var(--gold)">Epochs</a>
+    <a href="#playlist">Playlist</a>
+    <a href="#momentum">Momentum</a>
+    <a href="#charts">Charts</a>
+    <a href="#intelligence" onclick="event.preventDefault();manageSpotify()" style="color:var(--green);margin-left:4px">Spotify ⚙</a>
+  </nav>
+  <div style="display:flex;align-items:center;gap:12px">
+    <button class="sync-btn" id="sync-btn" type="button" onclick="openSyncModal()">
+      <svg id="sync-icon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0114.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0020.49 15"/></svg>
+      <span id="sync-btn-label">Sync</span>
+    </button>
+    <button class="sync-btn" type="button" onclick="openShareModal()" title="Create shareable story cards &amp; receipts" style="background:linear-gradient(135deg,#e91e8c,#9c27b0);border-color:transparent">
+      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>
+      Share &amp; Receipts
+    </button>
+    <div class="live-badge">
+      <div class="live-dot"></div>
+      <span id="live-status">loading...</span>
+    </div>
+    <div id="spotify-status" style="display:none;width:8px;height:8px;border-radius:50%;background:var(--green);box-shadow:0 0 8px var(--green)" title="Spotify Connected"></div>
+  </div>
+</header>
+
+<!-- Sync Modal -->
+<div class="sync-modal" id="sync-modal">
+  <div class="sync-panel">
+    <button class="sync-close" type="button" onclick="closeSyncModal()">&#x2715;</button>
+    <div class="sync-panel-title">Sync Scrobbles</div>
+    <div class="sync-panel-sub" id="sync-sub">Pull every scrobble since your last one straight from the Last.fm API, merge it into IndexedDB, and dynamically update all leaderboards, Pattern Intel, and album commitments.</div>
+    <div class="sync-info-row">
+      <span class="sync-info-label">Last scrobble in dataset</span>
+      <span class="sync-info-value" id="sync-last-date">&#x2014;</span>
+    </div>
+    <div class="sync-info-row">
+      <span class="sync-info-label">Account</span>
+      <span class="sync-info-value">juzzy79</span>
+    </div>
+    <div class="sync-progress" id="sync-progress">
+      <div class="sync-log" id="sync-log"></div>
+      <div class="sync-progress-bar-wrap"><div class="sync-progress-bar" id="sync-bar"></div></div>
+    </div>
+    <div class="sync-actions">
+      <button class="btn btn-primary" id="sync-go-btn" type="button" onclick="runSync()">
+        <span id="sync-go-label">Sync Now</span>
+      </button>
+      <span id="sync-copy-feedback" style="font-family:'DM Mono',monospace;font-size:11px;color:var(--green);align-self:center"></span>
+    </div>
+  </div>
+</div>
+
+<div class="main">
+  <div class="hero fade-in fade-in-1">
+    <div class="stat-card">
+      <div class="stat-label">Total Scrobbles</div>
+      <div class="stat-value" id="hero-total-scrobbles" style="color:var(--red)">104,506</div>
+      <div class="stat-sub">Since Dec 2009</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Artists</div>
+      <div class="stat-value" id="hero-total-artists" style="color:var(--gold)">4,986</div>
+      <div class="stat-sub">Unique artists</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Tracks</div>
+      <div class="stat-value" id="hero-total-tracks" style="color:var(--cyan)">18,812</div>
+      <div class="stat-sub">Unique tracks</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Albums</div>
+      <div class="stat-value" id="hero-total-albums" style="color:var(--green)">12,750</div>
+      <div class="stat-sub">Unique albums</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Years Active</div>
+      <div class="stat-value" id="hero-years-active" style="color:#a78bfa">16</div>
+      <div class="stat-sub">Dec 2009 → now</div>
+    </div>
+  </div>
+
+  <!-- Today Panel -->
+  <div class="fade-in fade-in-1" id="today-panel" style="margin-bottom:32px"></div>
+
+  <!-- Last Played Card -->
+  <div class="fade-in fade-in-2" style="margin-bottom:32px">
+    <div style="background:var(--surface);border:1px solid var(--border);border-radius:12px;overflow:hidden;position:relative">
+      <div style="height:3px;background:linear-gradient(90deg,var(--red),var(--gold),var(--cyan),var(--red));background-size:200% 100%;animation:gradShift 4s linear infinite"></div>
+      <style>@keyframes gradShift{0%{background-position:0% 0%}100%{background-position:200% 0%}}</style>
+      <div style="padding:24px 28px;display:grid;grid-template-columns:1fr auto;gap:24px;align-items:center">
+        <div>
+          <div style="display:flex;align-items:center;gap:10px;margin-bottom:10px">
+            <span style="display:flex;align-items:center;gap:6px;font-family:'DM Mono',monospace;font-size:10px;letter-spacing:2px;text-transform:uppercase;color:var(--text-dim)">
+              <span style="width:7px;height:7px;border-radius:50%;background:var(--red);box-shadow:0 0 8px var(--red);animation:pulse-dot 1.4s infinite;display:inline-block"></span>
+              <span id="lp-status">Last Played</span>
+            </span>
+            <span id="lp-time" style="font-family:'DM Mono',monospace;font-size:10px;color:var(--text-dim);letter-spacing:1px">28 Mar 2026 · 11:55 AM</span>
+            <span id="lp-album" style="font-family:'DM Mono',monospace;font-size:10px;color:var(--cyan);letter-spacing:1px;display:none"></span>
+            <span id="lp-ghost-count" style="display:none"></span>
+          </div>
+          <div id="lp-title" style="font-family:'Bebas Neue',sans-serif;font-size:clamp(28px,4vw,48px);line-height:1;letter-spacing:2px;color:var(--text);margin-bottom:4px">Wonders</div>
+          <div id="lp-artist" style="font-size:16px;color:var(--text-mid);font-weight:500;margin-bottom:20px">The Script</div>
+
+          <div style="display:flex;flex-wrap:wrap;gap:10px">
+            <div style="background:var(--red-dim);border:1px solid rgba(255,48,64,0.25);border-radius:8px;padding:10px 16px;display:flex;flex-direction:column;gap:3px">
+              <span style="font-family:'DM Mono',monospace;font-size:9px;letter-spacing:2px;text-transform:uppercase;color:var(--red)">All-Time Plays</span>
+              <span id="lp-plays-val" style="font-family:'Bebas Neue',sans-serif;font-size:26px;line-height:1;color:var(--text)">553</span>
+              <span id="lp-plays-sub" style="font-family:'DM Mono',monospace;font-size:10px;color:var(--text-dim)">#31 of 18,812 tracks</span>
+            </div>
+
+            <div style="background:var(--gold-dim);border:1px solid rgba(245,166,35,0.2);border-radius:8px;padding:10px 16px;display:flex;flex-direction:column;gap:3px">
+              <span style="font-family:'DM Mono',monospace;font-size:9px;letter-spacing:2px;text-transform:uppercase;color:var(--gold)">First Scrobbled</span>
+              <span id="lp-first-val" style="font-family:'Bebas Neue',sans-serif;font-size:26px;line-height:1;color:var(--text)">7 yrs ago</span>
+              <span id="lp-first-sub" style="font-family:'DM Mono',monospace;font-size:10px;color:var(--text-dim)">1 Feb 2019</span>
+            </div>
+
+            <div style="background:var(--cyan-dim);border:1px solid rgba(0,212,255,0.18);border-radius:8px;padding:10px 16px;display:flex;flex-direction:column;gap:3px">
+              <span style="font-family:'DM Mono',monospace;font-size:9px;letter-spacing:2px;text-transform:uppercase;color:var(--cyan)">Artist Plays</span>
+              <span id="lp-artist-plays-val" style="font-family:'Bebas Neue',sans-serif;font-size:26px;line-height:1;color:var(--text)">1,899</span>
+              <span id="lp-artist-plays-sub" style="font-family:'DM Mono',monospace;font-size:10px;color:var(--text-dim)">The Script · #8 artist</span>
+            </div>
+
+            <div style="background:rgba(167,139,250,0.1);border:1px solid rgba(167,139,250,0.2);border-radius:8px;padding:10px 16px;display:flex;flex-direction:column;gap:3px">
+              <span style="font-family:'DM Mono',monospace;font-size:9px;letter-spacing:2px;text-transform:uppercase;color:#a78bfa">Peak Play Hour</span>
+              <span id="lp-hour-val" style="font-family:'Bebas Neue',sans-serif;font-size:26px;line-height:1;color:var(--text)">6 AM</span>
+              <span id="lp-hour-sub" style="font-family:'DM Mono',monospace;font-size:10px;color:var(--text-dim)">Most plays at dawn</span>
+            </div>
+          </div>
+        </div>
+
+        <div style="flex-shrink:0;width:140px;height:140px;border-radius:8px;overflow:hidden;position:relative;background:var(--border);display:flex;align-items:center;justify-content:center">
+          <img id="lp-image" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" alt="Album Art" style="width:100%;height:100%;object-fit:cover;display:none">
+          <div id="lp-image-placeholder" style="font-family:'Bebas Neue',sans-serif;font-size:48px;color:var(--text-dim);opacity:0.3">♪</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Manual Override: Smart Dice Roll Discovery + Credit Economy -->
+  <div class="section fade-in fade-in-3" id="discovery">
+    <div class="section-header">
+      <div class="section-title">Manual Override · Smart Discovery</div>
+      <div class="section-badge">Weighted Modes · Freeroll Economy · Album Contracts</div>
+    </div>
+    <div class="dice-card">
+      <div class="dice-mode-bar">
+        <div class="dice-modes">
+          <button type="button" class="dice-mode-pill active" data-mode="random" onclick="setDiceMode('random')">🎲 Pure Random (18.8k)</button>
+          <button type="button" class="dice-mode-pill" data-mode="ghosts" onclick="setDiceMode('ghosts')">👻 Forgotten Ghosts (86)</button>
+          <button type="button" class="dice-mode-pill" data-mode="ohw" onclick="setDiceMode('ohw')">💎 One-Hit Wonders (96)</button>
+          <button type="button" class="dice-mode-pill" data-mode="heavy" onclick="setDiceMode('heavy')">🔥 Heavy Rotation / Freeroll</button>
+        </div>
+        <div class="credits-pill">
+          <span>⚡ Credits: <strong id="credits-balance">15</strong></span>
+          <button type="button" class="credits-spend-btn" onclick="openSpendCreditsModal()">Spend (Hand-Pick)</button>
+        </div>
+      </div>
+      <div id="dice-mode-desc" style="font-family:'DM Mono',monospace;font-size:11px;color:var(--text-dim);margin-bottom:16px">
+        Pure 1–6 multi-hop random walk across your entire 18,812-track library.
+      </div>
+      <div class="dice-body">
+        <div class="dice-left">
+          <div class="dice-container" id="dice-container">
+            <div class="dice-face" id="dice-face">
+              <div class="dice-dot"></div>
+            </div>
+          </div>
+          <button type="button" class="btn btn-primary dice-roll-btn" id="dice-roll-btn" onclick="rollDiceDiscovery()">
+            <span id="dice-btn-text">Roll the Dice</span>
+          </button>
+          <button type="button" class="btn btn-secondary" id="commit-btn" style="display:none;margin-top:12px" onclick="showCommitmentModal(2, _currentDiceMode)">
+            <span id="commit-btn-text">Commit to Listen (+2⚡)</span>
+          </button>
+        </div>
+        <div class="dice-right">
+          <div class="hop-display" id="hop-display">
+            <div class="hop-placeholder">Pick a discovery mode above and roll the dice…</div>
+          </div>
+          <div class="discovery-result" id="discovery-result" style="display:none">
+            <div class="result-label">You landed on</div>
+            <div class="result-track" id="result-track">—</div>
+            <div class="result-artist" id="result-artist">—</div>
+            <div class="result-meta" id="result-meta">—</div>
+
+            <!-- Freeroll Bonus Banner (triggers when rolling a 100+ play artist) -->
+            <div class="freeroll-banner" id="freeroll-banner" style="display:none">
+              <div class="freeroll-title">🎰 Freeroll Bonus Unlocked!</div>
+              <div class="freeroll-sub"><strong id="freeroll-artist-name">Artist</strong> is already in your 100+ play heavy rotation. Choose your path:</div>
+              <div class="freeroll-actions">
+                <button type="button" class="freeroll-btn" onclick="rollDiceDiscovery()">🔄 Free Re-Roll</button>
+                <button type="button" class="freeroll-btn" onclick="acceptFreerollEasyWin()">✅ Easy Win (+2⚡ Credits)</button>
+                <button type="button" class="freeroll-btn challenge" onclick="acceptFreerollChallenge()">💎 Deep-Cut Album Challenge (+5⚡ Mythic)</button>
+              </div>
+            </div>
+
+            <div id="result-spotify" style="display:none;margin-top:14px;margin-bottom:16px">
+              <img id="result-album-art" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" alt="Discovered Album Art" style="width:120px;height:120px;border-radius:8px;margin-bottom:12px;display:block">
+              <div id="result-album-name" style="font-family:'DM Mono',monospace;font-size:11px;color:var(--text-dim);margin-bottom:8px"></div>
+              <a id="result-spotify-link" href="https://open.spotify.com" target="_blank" class="btn btn-primary" style="display:inline-flex;align-items:center;gap:8px;font-size:12px;padding:10px 16px">
+                Open in Spotify
+              </a>
+            </div>
+            <button type="button" class="btn btn-secondary copy-artist-btn" onclick="copyDiscoveredArtist()" style="margin-top:10px">
+              Copy Artist &amp; Track
+            </button>
+            <span class="copy-note" id="dice-copy-feedback"></span>
+          </div>
+          <div class="dice-history" id="dice-history" style="display:none">
+            <div class="dice-history-header">
+              <span>Roll History</span>
+              <button type="button" class="dice-history-clear" onclick="clearDiceHistory()">Clear</button>
+            </div>
+            <div class="dice-history-list" id="dice-history-list"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Commitments & Collector Receipt Vault Section -->
+  <div class="section fade-in fade-in-4" id="commitments">
+    <div class="section-header">
+      <div class="section-title">Your Commitments &amp; Receipt Vault</div>
+      <div class="section-badge">Scrobble-Verified Contracts · Collectible Proof of Listening</div>
+    </div>
+    <div class="card">
+      <div id="commitments-list"></div>
+    </div>
+  </div>
+
+  <!-- Playlist Generator with Smart Query Bar -->
+  <div class="section fade-in fade-in-2" id="playlist">
+    <div class="section-header">
+      <div class="section-title">Smart Playlist &amp; Scrobble Query Builder</div>
+      <div class="section-badge">Natural-Language Filter · One-Click Spotify PKCE Export</div>
+    </div>
+    <div class="playlist-card">
+      <div class="smart-query-bar">
+        <div style="font-family:'DM Mono',monospace;font-size:10px;letter-spacing:1.5px;text-transform:uppercase;color:var(--cyan);margin-bottom:8px">
+          ⚡ Smart Query Bar (Try: "forgotten ghosts &gt;30 plays", "hours 0-4", "years 2022-2024", "sly withers or hilltop hoods", "one hit wonders")
+        </div>
+        <div class="smart-query-row">
+          <input type="text" id="pl-smart-query" class="smart-query-input" placeholder="Type a smart query or click a preset chip below…" onkeydown="if(event.key==='Enter')generatePlaylist()">
+          <button type="button" class="btn btn-primary" onclick="generatePlaylist()">Run Query</button>
+          <button type="button" class="btn btn-secondary" onclick="clearSmartQuery()">Reset</button>
+        </div>
+        <div class="smart-chip-row">
+          <span style="font-family:'DM Mono',monospace;font-size:10px;color:var(--text-dim)">Presets:</span>
+          <button type="button" class="smart-chip" onclick="applySmartPreset('ghosts')">👻 Forgotten Ghosts (&gt;20 plays)</button>
+          <button type="button" class="smart-chip" onclick="applySmartPreset('deadofnight')">🌑 Dead of Night (12am–5am)</button>
+          <button type="button" class="smart-chip" onclick="applySmartPreset('commute')">🌅 Morning Commute (6am–9am)</button>
+          <button type="button" class="smart-chip" onclick="applySmartPreset('slyera')">🎸 2022–2024 Sly Withers Era</button>
+          <button type="button" class="smart-chip" onclick="applySmartPreset('ohw')">💎 One-Hit Wonders</button>
+          <button type="button" class="smart-chip" onclick="applySmartPreset('hiphop2019')">🔥 2019 Aussie Hip-Hop Boom</button>
+        </div>
+      </div>
+      <div class="playlist-controls">
+        <div class="ctrl-group">
+          <div class="ctrl-label">Standard Filter Mode</div>
+          <select class="ctrl-select" id="pl-mode" onchange="updatePlaylistControls()">
+            <option value="dow">Day of Week</option>
+            <option value="month">Month of Year</option>
+            <option value="year">Specific Year</option>
+            <option value="range">Date Range</option>
+            <option value="alltime">All Time</option>
+          </select>
+        </div>
+        <div class="ctrl-group" id="pl-dow-wrap">
+          <div class="ctrl-label">Day</div>
+          <select class="ctrl-select" id="pl-dow">
+            <option value="1">Monday</option><option value="2">Tuesday</option>
+            <option value="3">Wednesday</option><option value="4">Thursday</option>
+            <option value="5">Friday</option><option value="6">Saturday</option>
+            <option value="0">Sunday</option>
+          </select>
+        </div>
+        <div class="ctrl-group" id="pl-month-wrap" style="display:none">
+          <div class="ctrl-label">Month</div>
+          <select class="ctrl-select" id="pl-month">
+            <option value="1">January</option><option value="2">February</option>
+            <option value="3">March</option><option value="4">April</option>
+            <option value="5">May</option><option value="6">June</option>
+            <option value="7">July</option><option value="8">August</option>
+            <option value="9">September</option><option value="10">October</option>
+            <option value="11">November</option><option value="12">December</option>
+          </select>
+        </div>
+        <div class="ctrl-group" id="pl-year-wrap" style="display:none">
+          <div class="ctrl-label">Year</div>
+          <select class="ctrl-select" id="pl-year">
+            <option value="2026">2026</option>
+          </select>
+        </div>
+        <div class="ctrl-group" id="pl-range-wrap" style="display:none">
+          <div class="ctrl-label">From</div>
+          <input type="date" class="ctrl-input" id="pl-from">
+        </div>
+        <div class="ctrl-group" id="pl-range-wrap2" style="display:none">
+          <div class="ctrl-label">To</div>
+          <input type="date" class="ctrl-input" id="pl-to">
+        </div>
+        <div class="ctrl-group">
+          <div class="ctrl-label">Top N</div>
+          <select class="ctrl-select" id="pl-n">
+            <option value="25">Top 25</option>
+            <option value="30">Top 30</option>
+            <option value="40" selected>Top 40</option>
+            <option value="50">Top 50</option>
+          </select>
+        </div>
+        <div class="ctrl-group" style="justify-content:flex-end">
+          <button type="button" class="btn btn-primary" onclick="generatePlaylist()">Generate</button>
+        </div>
+      </div>
+      <div class="playlist-body">
+        <div class="playlist-empty" id="pl-empty">
+          <span class="big">HIT GENERATE OR PICK A PRESET</span>
+          Use the Smart Query bar, preset chips, or date filters above to build a playlist
+        </div>
+        <div id="pl-results" style="display:none">
+          <div class="playlist-meta" id="pl-meta"></div>
+          <div class="playlist-header-row">
+            <div>#</div><div>Track</div><div>Artist</div><div style="text-align:right">Plays</div>
+          </div>
+          <div id="pl-list"></div>
+          <div class="copy-block" id="pl-copy">
+            <div class="card-title" style="margin-bottom:8px">Push to Spotify · or copy as an AI prompt</div>
+            <div class="copy-actions" style="margin-bottom:12px">
+              <button type="button" class="btn btn-primary" id="spotify-create-btn" onclick="createCurrentPlaylistInSpotify()" style="background:#1DB954;border-color:#1DB954">
+                Connect &amp; Create
+              </button>
+              <span class="copy-note" id="spotify-create-status"></span>
+            </div>
+            <textarea id="pl-copy-text" readonly></textarea>
+            <div class="copy-actions">
+              <button type="button" class="btn btn-secondary" onclick="copyPlaylist()">Copy AI Prompt</button>
+              <span class="copy-note" id="copy-feedback"></span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Friends Recommendations Section -->
+  <div class="section fade-in fade-in-4" id="friends">
+    <div class="section-header">
+      <div class="section-title">Friend Recommendations</div>
+      <div class="section-badge">Community Discovery · Trusted Ear</div>
+    </div>
+    <div class="card">
+      <div style="margin-bottom:20px">
+        <button type="button" class="btn btn-primary" onclick="showAddRecommendationModal()" style="margin-right:12px">Add Recommendation</button>
+        <button type="button" class="btn btn-secondary" onclick="showMyRecommendations()">Trusted Ear Leaderboard</button>
+      </div>
+      <div id="friends-recommendations-list"></div>
+    </div>
+  </div>
+
+  <!-- Unified 5-Tab Intelligence Strip -->
+  <div class="section fade-in fade-in-4" id="intelligence">
+    <div class="section-header">
+      <div class="section-title">Unified Intelligence Suite</div>
+      <div class="section-badge">Rolling · Behavioral · Velocity · Pattern Intel · Musical Epochs</div>
+    </div>
+    <div class="intel-tabs" id="intel-tabs">
+      <button type="button" class="intel-tab" data-section="rolling" onclick="showDynamicSection('rolling')">⟳ Rolling · This Week</button>
+      <button type="button" class="intel-tab" data-section="behavioral" onclick="showDynamicSection('behavioral')">◷ Behavioral (Fixed Decay)</button>
+      <button type="button" class="intel-tab" data-section="velocity" onclick="showDynamicSection('velocity')">♪ Velocity · Tempo &amp; Genre</button>
+      <button type="button" class="intel-tab" data-section="pattern-intel" onclick="showDynamicSection('pattern-intel')">★ Pattern Intel · Records &amp; Gateways</button>
+      <button type="button" class="intel-tab" data-section="epochs" onclick="showDynamicSection('epochs')">◈ Musical Epochs · 2009–2026</button>
+    </div>
+  </div>
+
+  <!-- Behavioral Intelligence Section -->
+  <div class="section fade-in fade-in-4" id="behavioral" style="display:none">
+    <div class="section-header">
+      <div class="section-title">Behavioral Intelligence</div>
+      <div class="section-badge">Multi-Day Retention &amp; Post-Peak Obsession Half-Life</div>
+    </div>
+    <div id="behavioral-loading" class="card" style="text-align:center;padding:40px">
+      <div class="loading"><div class="spin"></div>Loading dynamic metrics...</div>
+    </div>
+    <div id="behavioral-content" style="display:none">
+      <div class="dynamic-grid">
+        <div class="dynamic-card" id="stickiness-card">
+          <div class="dynamic-card-title">Discovery Retention</div>
+          <div class="dynamic-card-subtitle">Multi-Day Stickiness Index — 30 Day Window</div>
+          <div class="stickiness-container" id="stickiness-container">
+            <div class="stickiness-ring" id="stickiness-ring">
+              <svg viewBox="0 0 100 100" id="stickiness-svg">
+                <circle cx="50" cy="50" r="40" fill="none" stroke="var(--border)" stroke-width="8"/>
+                <circle cx="50" cy="50" r="40" fill="none" stroke="url(#stickinessGradient)" stroke-width="8" stroke-linecap="round" stroke-dasharray="251.2" stroke-dashoffset="251.2" id="stickiness-circle" transform="rotate(-90 50 50)"/>
+                <defs>
+                  <linearGradient id="stickinessGradient" x1="0%" y1="0%" x2="100%" y2="100%">
+                    <stop offset="0%" style="stop-color:var(--cyan)"/>
+                    <stop offset="100%" style="stop-color:var(--green)"/>
+                  </linearGradient>
+                </defs>
+              </svg>
+              <div class="stickiness-value" id="stickiness-value">0%</div>
+            </div>
+          </div>
+          <div class="stickiness-stats" id="stickiness-stats">
+            <div class="stat-pill"><span class="stat-pill-value" id="stickiness-first-listens">0</span><span class="stat-pill-label">First Listens</span></div>
+            <div class="stat-pill"><span class="stat-pill-value" id="stickiness-retained">0</span><span class="stat-pill-label">Multi-Day Retained</span></div>
+            <div class="stat-pill"><span class="stat-pill-value" id="stickiness-trend">—</span><span class="stat-pill-label">Trend</span></div>
+          </div>
+        </div>
+
+        <div class="dynamic-card" id="decay-card">
+          <div class="dynamic-card-title">Artist Decay Tracker (Post-Peak Forward Curve)</div>
+          <div class="dynamic-card-subtitle">Half-Life of Musical Obsessions Since Peak Day</div>
+          <div class="decay-chart-wrap" style="height:220px;position:relative"><canvas id="decay-chart"></canvas></div>
+          <div class="decay-stats" id="decay-stats"></div>
+        </div>
+      </div>
+
+      <div class="dynamic-grid" style="margin-top:20px">
+        <div class="dynamic-card" id="recency-card">
+          <div class="dynamic-card-title">Recency-Weighted Stats</div>
+          <div class="dynamic-card-subtitle">Exponential Decay · Configurable Half-Life</div>
+          <div class="recency-controls">
+            <label>Half-Life: <select id="recency-half-life" onchange="onRecencyHalfLifeChange()">
+              <option value="7">7 days</option>
+              <option value="14" selected>14 days</option>
+              <option value="30">30 days</option>
+            </select></label>
+          </div>
+          <div class="recency-top-list" id="recency-top-artists"></div>
+        </div>
+
+        <div class="dynamic-card" id="passive-card">
+          <div class="dynamic-card-title">Listening Mode Analysis</div>
+          <div class="dynamic-card-subtitle">Active vs Passive Detection</div>
+          <div class="passive-container" id="passive-container">
+            <div class="passive-bar-wrap">
+              <div class="passive-bar-active" id="passive-bar-active" style="width:50%"></div>
+            </div>
+            <div class="passive-labels">
+              <span class="passive-label active">Active: <span id="passive-active-pct">50%</span></span>
+              <span class="passive-label passive">Passive: <span id="passive-passive-pct">50%</span></span>
+            </div>
+          </div>
+          <div class="passive-insights" id="passive-insights"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Velocity Intelligence Section -->
+  <div class="section fade-in fade-in-4" id="velocity" style="display:none">
+    <div class="section-header">
+      <div class="section-title">Velocity Intelligence</div>
+      <div class="section-badge">Deezer Tempo &amp; Last.fm Folksonomy Analysis</div>
+    </div>
+    <div id="velocity-loading" class="card" style="text-align:center;padding:40px">
+      <div class="loading"><div class="spin"></div>Loading velocity metrics...</div>
+    </div>
+    <div id="velocity-content" style="display:none">
+      <div class="dynamic-grid">
+        <div class="dynamic-card full-width" id="bpm-card">
+          <div class="dynamic-card-title">Tempo-Circadian Alignment</div>
+          <div class="dynamic-card-subtitle">BPM Across 24 Hours · Deezer tempo data</div>
+          <div class="bpm-heatmap" id="bpm-heatmap"></div>
+          <div class="bpm-heatmap-labels" id="bpm-heatmap-labels"></div>
+          <div class="bpm-outliers" id="bpm-outliers"></div>
+        </div>
+      </div>
+
+      <div class="dynamic-grid" style="margin-top:20px">
+        <div class="dynamic-card" id="entropy-card">
+          <div class="dynamic-card-title">Genre Fluidity Score</div>
+          <div class="dynamic-card-subtitle">Shannon Entropy · Last.fm tags · this week</div>
+          <div class="entropy-container" id="entropy-container">
+            <div class="entropy-slider" id="entropy-slider">
+              <div class="entropy-slider-fill" id="entropy-slider-fill"></div>
+              <div class="entropy-slider-handle" id="entropy-slider-handle"></div>
+            </div>
+            <div class="entropy-labels">
+              <span class="entropy-label focused">Focused</span>
+              <span class="entropy-label diverse">Diverse</span>
+            </div>
+            <div class="entropy-value" id="entropy-value">0.00</div>
+            <div class="entropy-subtitle" id="entropy-subtitle">Loading...</div>
+          </div>
+          <div class="entropy-genres" id="entropy-genres"></div>
+        </div>
+
+        <div class="dynamic-card" id="valence-card">
+          <div class="dynamic-card-title">Mood Profile</div>
+          <div class="dynamic-card-subtitle">Valence &amp; Energy · from Last.fm tags</div>
+          <div class="mood-chart-wrap" style="height:220px;position:relative"><canvas id="mood-chart"></canvas></div>
+          <div class="mood-insights" id="mood-insights"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Rolling Intelligence Section -->
+  <div class="section fade-in fade-in-4" id="rolling" style="display:none">
+    <div class="section-header">
+      <div class="section-title">Rolling Intelligence</div>
+      <div class="section-badge">Live Window Analysis</div>
+    </div>
+    <div id="rolling-loading" class="card" style="text-align:center;padding:40px">
+      <div class="loading"><div class="spin"></div>Analyzing rolling windows...</div>
+    </div>
+    <div id="rolling-content" style="display:none">
+      <div class="rolling-narrative" id="rolling-narrative"></div>
+
+      <div class="dynamic-grid" style="margin-top:20px">
+        <div class="dynamic-card" id="rolling-7d-card">
+          <div class="dynamic-card-title">This Week</div>
+          <div class="dynamic-card-subtitle">Last 7 Days &middot; Rolling Window</div>
+          <div class="rolling-panel-body" id="rolling-7d-content"></div>
+        </div>
+        <div class="dynamic-card" id="rolling-trends-card">
+          <div class="dynamic-card-title">Weekly Trends</div>
+          <div class="dynamic-card-subtitle">This Week vs Last Week</div>
+          <div class="rolling-panel-body" id="rolling-trends-content"></div>
+        </div>
+      </div>
+
+      <div class="dynamic-grid" style="margin-top:20px">
+        <div class="dynamic-card" id="rolling-30d-card">
+          <div class="dynamic-card-title">This Month</div>
+          <div class="dynamic-card-subtitle">Last 30 Days &middot; Rolling Window</div>
+          <div class="rolling-panel-body" id="rolling-30d-content"></div>
+        </div>
+        <div class="dynamic-card" id="rolling-new-card">
+          <div class="dynamic-card-title">Fresh Faces</div>
+          <div class="dynamic-card-subtitle">New to Rotation &mdash; Last 30 Days</div>
+          <div class="rolling-panel-body" id="rolling-new-content"></div>
+        </div>
+      </div>
+
+      <div class="dynamic-grid" style="margin-top:20px">
+        <div class="dynamic-card" id="rolling-session-card">
+          <div class="dynamic-card-title">Session Pulse</div>
+          <div class="dynamic-card-subtitle">Repeat Rate &amp; Session Types</div>
+          <div class="rolling-panel-body" id="rolling-session-content"></div>
+        </div>
+        <div class="dynamic-card" id="rolling-commute-card">
+          <div class="dynamic-card-title">Commute Profile</div>
+          <div class="dynamic-card-subtitle">Time-of-Day Patterns &mdash; 90 Days</div>
+          <div class="rolling-panel-body" id="rolling-commute-content"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Unified Pattern Intel Section (Merged from Page 2 + Synced) -->
+  <div class="section fade-in fade-in-4" id="pattern-intel" style="display:none">
+    <div class="section-header">
+      <div class="section-title">Pattern Intelligence</div>
+      <div class="section-badge">Hall of Fame · Temporal Personas · Binges · True Gateway Artists</div>
+    </div>
+    <div id="pattern-intel-body"></div>
+  </div>
+
+  <!-- Musical Epochs Section (2009–2026 Taste-Drift Timeline) -->
+  <div class="section fade-in fade-in-4" id="epochs" style="display:none">
+    <div class="section-header">
+      <div class="section-title">Musical Epochs (2009–2026)</div>
+      <div class="section-badge">Cosine-Similarity Taste Shift · Anchor Artists by Era</div>
+    </div>
+    <div id="epochs-body"></div>
+  </div>
+
+  <!-- Deep Insights Section -->
+  <div class="section fade-in fade-in-4">
+    <div class="section-header">
+      <div class="section-title">Deep Intelligence</div>
+      <div class="section-badge">Pattern recognition engine</div>
+    </div>
+    <div class="intelligence-deck" id="intelligence-deck"></div>
+  </div>
+
+  <!-- Momentum + Recent -->
+  <div class="grid-2 fade-in fade-in-3" id="momentum">
+    <div class="card">
+      <div class="card-title">Artist Momentum <span style="margin-left:auto;font-size:9px">Last 30d vs 6-month avg</span></div>
+      <div class="momentum-grid" id="momentum-list"></div>
+    </div>
+    <div class="card" id="recent">
+      <div class="card-title">
+        <span class="np-pulse"></span>
+        Recent Scrobbles
+        <span style="margin-left:auto;display:flex;align-items:center;gap:10px">
+          <span id="refresh-countdown" style="font-size:9px;color:var(--text-dim);font-family:'DM Mono',monospace;letter-spacing:1px"></span>
+          <button type="button" class="btn btn-secondary" style="font-size:9px;padding:3px 8px" onclick="loadRecent();resetCountdown()">&#8635; refresh</button>
+        </span>
+      </div>
+      <div id="recent-list"><div class="loading"><div class="spin"></div>Fetching from Last.fm...</div></div>
+    </div>
+  </div>
+
+  <!-- Interactive Dynamic Charts Section -->
+  <div class="section fade-in fade-in-4" id="charts" style="margin-top:28px">
+    <div class="section-header">
+      <div class="section-title">Interactive Listening Telemetry</div>
+      <div class="section-badge">Click Any Bar, Month, Hour, or Weekday to Cross-Filter &amp; Drill Down</div>
+    </div>
+
+    <div class="charts-control-bar">
+      <div class="charts-ctrl-row">
+        <div class="charts-pill-group" id="chart-window-pills">
+          <span style="font-family:'DM Mono',monospace;font-size:10px;color:var(--text-dim);margin-right:4px">WINDOW:</span>
+          <button type="button" class="chart-filter-pill active" data-win="all" onclick="setChartWindow('all')">All Time</button>
+          <button type="button" class="chart-filter-pill" data-win="30d" onclick="setChartWindow('30d')">Last 30d</button>
+          <button type="button" class="chart-filter-pill" data-win="90d" onclick="setChartWindow('90d')">Last 90d</button>
+          <button type="button" class="chart-filter-pill" data-win="365d" onclick="setChartWindow('365d')">Last 12m</button>
+          <button type="button" class="chart-filter-pill" data-win="2026" onclick="setChartWindow('2026')">2026</button>
+          <button type="button" class="chart-filter-pill" data-win="2025" onclick="setChartWindow('2025')">2025</button>
+          <button type="button" class="chart-filter-pill" data-win="2024" onclick="setChartWindow('2024')">2024</button>
+          <button type="button" class="chart-filter-pill" data-win="2023" onclick="setChartWindow('2023')">2023</button>
+          <button type="button" class="chart-filter-pill" data-win="2022" onclick="setChartWindow('2022')">2022</button>
+          <button type="button" class="chart-filter-pill" data-win="2019" onclick="setChartWindow('2019')">2019</button>
+        </div>
+
+        <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center">
+          <select id="chart-metric-mode" class="chart-metric-select" onchange="onChartControlsChange()" title="Chart Metric">
+            <option value="plays">Metric: Total Plays</option>
+            <option value="artists">Metric: Unique Artists</option>
+            <option value="tracks">Metric: Unique Tracks</option>
+            <option value="discoveries">Metric: New Artist Discoveries</option>
+          </select>
+          <select id="chart-monthly-span" class="chart-metric-select" onchange="onChartControlsChange()" title="Monthly Trend Span">
+            <option value="24" selected>Monthly: Last 24m</option>
+            <option value="12">Monthly: Last 12m</option>
+            <option value="36">Monthly: Last 36m</option>
+            <option value="all">Monthly: All History</option>
+          </select>
+          <input type="text" id="chart-artist-filter" class="chart-artist-input" placeholder="Filter by artist (e.g. Sly Withers)…" oninput="onChartArtistFilterInput()">
+          <button type="button" class="btn btn-secondary" style="padding:6px 12px;font-size:10px" onclick="resetChartFilters()">Reset</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Live Cross-Filter Drill-Down Inspector -->
+    <div id="charts-drilldown-banner" class="charts-active-filter-banner" style="display:none"></div>
+
+    <div class="grid-2">
+      <div class="card">
+        <div class="card-title">
+          <span id="chart-yearly-title">Scrobbles by Year</span>
+          <span style="margin-left:auto;font-size:9px;color:var(--cyan)" id="chart-yearly-sub">Click any bar to filter year</span>
+        </div>
+        <div class="chart-wrap" style="height:210px;position:relative"><canvas id="chart-yearly"></canvas></div>
+      </div>
+      <div class="card">
+        <div class="card-title">
+          <span id="chart-monthly-title">Monthly Trend</span>
+          <span style="margin-left:auto;font-size:9px;color:var(--cyan)" id="chart-monthly-sub">Click any point to inspect month</span>
+        </div>
+        <div class="chart-wrap" style="height:210px;position:relative"><canvas id="chart-monthly"></canvas></div>
+      </div>
+    </div>
+
+    <div class="grid-2" style="margin-top:20px">
+      <div class="card">
+        <div class="card-title">
+          <span id="chart-hour-title">Listening by Hour of Day</span>
+          <span style="margin-left:auto;font-size:9px;color:var(--cyan)" id="chart-hour-sub">Click any hour cell (0–23h) to filter</span>
+        </div>
+        <div class="heatmap-grid" id="hour-heatmap"></div>
+        <div class="heatmap-labels" id="hour-labels"></div>
+      </div>
+      <div class="card">
+        <div class="card-title">
+          <span id="chart-dow-title">Plays by Day of Week</span>
+          <span style="margin-left:auto;font-size:9px;color:var(--cyan)" id="chart-dow-sub">Click any day bar to filter</span>
+        </div>
+        <div class="dow-bars" id="dow-bars"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Top Lists -->
+  <div class="grid-3 fade-in fade-in-5" style="margin-top:20px">
+    <div class="card">
+      <div class="card-title">Top Artists · All Time</div>
+      <div class="ranked-list" id="list-artists"></div>
+    </div>
+    <div class="card">
+      <div class="card-title">Top Tracks · All Time</div>
+      <div class="ranked-list" id="list-tracks"></div>
+    </div>
+    <div class="card">
+      <div class="card-title">Top Albums · All Time</div>
+      <div class="ranked-list" id="list-albums"></div>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<script src="juzzy79_lastfm_data.js"></script>
+<script src="juzzy79_sync.js"></script>
+<script src="juzzy79_insights_data.js"></script>
+<script src="juzzy79_lastfm_api.js"></script>
+<script src="juzzy79_lastfm_engine.js"></script>
+<script src="juzzy79_spotify_auth.js"></script>
+<script src="juzzy79_audio.js"></script>
+<script src="juzzy79_dynamic.js"></script>
+<script src="juzzy79_dynamic_ui.js"></script>
+<script src="juzzy79_rolling.js"></script>
+<script src="juzzy79_rolling_ui.js"></script>
+<script src="juzzy79_lastfm_ui.js"></script>
+<script src="juzzy79_today.js"></script>
+<script src="juzzy79_share.js"></script>
+<script src="juzzy79_commitments.js"></script>
+</body>
+</html>
